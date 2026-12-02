@@ -626,7 +626,7 @@ groundTex.wrapS=groundTex.wrapT=T.RepeatWrapping;groundTex.repeat.set(100,100);
 const ground=new T.Mesh(new T.PlaneGeometry(2400,2400,48,48),new T.MeshStandardMaterial({map:groundTex,roughness:1,metalness:0}));
 ground.rotation.x=-Math.PI/2;ground.position.y=-.14;ground.receiveShadow=true;scene.add(ground);
 
-const roadTex=canvasTex(1024,720,(g,W,H)=>{
+const roadTex=canvasTex(2048,1440,(g,W,H)=>{
   const mx=m=>(m+RW/2)/RW*W;
   g.fillStyle='#3a3a40';g.fillRect(0,0,W,H);
   for(let i=0;i<340;i++)wrapBlob(g,W,H,Math.random()*W,Math.random()*H,30+Math.random()*130,Math.random()<.5?'0,0,0':'255,255,255',.03+Math.random()*.06);
@@ -647,6 +647,9 @@ const roadTex=canvasTex(1024,720,(g,W,H)=>{
   for(const lx of[-.5*LW,.5*LW])paint(mx(lx)-4.5,270,9,180,'#e6e4dc');
 });
 roadTex.wrapT=T.RepeatWrapping;roadTex.repeat.set(1,40);
+/* real photo detail (Poly Haven, CC0) blended over the painted road, plus real normal map */
+function photoImg(url,cb){const im=new Image();im.onload=()=>cb(im);im.onerror=()=>{};im.src=url}
+photoImg('tex/road_detail.jpg',im=>{const c=roadTex.image,g=c.getContext('2d');g.save();g.globalCompositeOperation='overlay';g.globalAlpha=.6;g.drawImage(im,0,0,c.width,c.height);g.restore();roadTex.needsUpdate=true});
 const roadRough=canvasTex(512,360,(g,W,H)=>{
   const mx=m=>(m+RW/2)/RW*W;g.fillStyle='#d6d6d6';g.fillRect(0,0,W,H);
   for(const lx of LANES)for(const o of[-.85,.85]){const x0=mx(lx+o-.35),x1=mx(lx+o+.35),gr=g.createLinearGradient(x0,0,x1,0);gr.addColorStop(0,'rgba(120,120,120,0)');gr.addColorStop(.5,'rgba(120,120,120,.9)');gr.addColorStop(1,'rgba(120,120,120,0)');g.fillStyle=gr;g.fillRect(x0,0,x1-x0,H)}
@@ -671,7 +674,7 @@ function asphaltNormal(W,H,strength){
   const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=maxAniso;return tx;
 }
 const road=new T.Mesh(new T.PlaneGeometry(RW,480,1,120),new T.MeshStandardMaterial({map:roadTex,roughnessMap:roadRough,roughness:.8,metalness:0,envMapIntensity:1.0}));
-if(!COARSE){road.material.normalMap=asphaltNormal(2048,1152,9);road.material.normalScale.set(.7,.7)}
+if(!COARSE){road.material.normalMap=asphaltNormal(2048,1152,9);road.material.normalScale.set(.7,.7);new T.TextureLoader().load('tex/road_n.jpg',t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=maxAniso;const o=road.material.normalMap;road.material.normalMap=t;road.material.normalScale.set(.9,.9);road.material.needsUpdate=true;if(o)o.dispose()})}
 road.material.polygonOffset=true;road.material.polygonOffsetFactor=-1;road.material.polygonOffsetUnits=-4;road.rotation.x=-Math.PI/2;road.receiveShadow=true;scene.add(road);
 
 /* ---------- instanced roadside ---------- */
@@ -682,6 +685,8 @@ function inst(geo,mat,n,cast,recv){const m=new T.InstancedMesh(geo,mat,n);m.frus
 const bs=new T.Shape();[[-.30,0],[-.30,.10],[-.18,.40],[-.12,.81],[.12,.81],[.18,.40],[.30,.10],[.30,0]].forEach((p,i)=>i?bs.lineTo(p[0],p[1]):bs.moveTo(p[0],p[1]));
 const barGeo=new T.ExtrudeGeometry(bs,{depth:6,bevelEnabled:false});barGeo.translate(0,0,-3);
 const NB=80,barMesh=inst(barGeo,new T.MeshStandardMaterial({color:0xa6a29b,roughness:.95,metalness:0}),NB*2,true,true);
+new T.TextureLoader().load('tex/conc_d.jpg',t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(.4,.4);t.encoding=T.sRGBEncoding;t.anisotropy=maxAniso;barMesh.material.map=t;barMesh.material.color.multiplyScalar(1.15);barMesh.material.needsUpdate=true});
+new T.TextureLoader().load('tex/conc_n.jpg',t=>{t.wrapS=t.wrapT=T.RepeatWrapping;barMesh.material.normalMap=t;barMesh.material.needsUpdate=true});
 for(let i=0;i<NB*2;i++)barMesh.setColorAt(i,new T.Color().setScalar(.8+hash(i)*.2));
 
 const NP=18;
@@ -751,6 +756,7 @@ const concTex=canvasTex(256,256,(g,W,H)=>{
 });
 concTex.wrapS=concTex.wrapT=T.RepeatWrapping;
 const concMat=new T.MeshStandardMaterial({map:concTex,roughness:.95,metalness:0});
+new T.TextureLoader().load('tex/conc_n.jpg',t=>{t.wrapS=t.wrapT=T.RepeatWrapping;concMat.normalMap=t;concMat.normalScale.set(.8,.8);concMat.needsUpdate=true});
 const overpass=new T.Group();
 {
   const deck=new T.Mesh(new T.BoxGeometry(44,1.2,11),concMat);deck.position.set(0,5.9,0);deck.castShadow=true;deck.receiveShadow=true;overpass.add(deck);

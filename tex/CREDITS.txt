@@ -1,0 +1,3 @@
+Textures from Poly Haven (https://polyhaven.com), CC0 public domain:
+- granular_concrete (road surface detail and normal map)
+- concrete_wall_008 (barriers and concrete structures)

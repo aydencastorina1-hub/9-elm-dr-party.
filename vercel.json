@@ -1,0 +1,6 @@
+{
+  "cleanUrls": true,
+  "headers": [
+    { "source": "/(m5data|tesladata|tesladata_lite).js", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
+  ]
+}

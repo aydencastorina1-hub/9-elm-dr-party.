@@ -1212,7 +1212,7 @@ const GAR=[
 const UPS=[{k:'eng',n:'Engine',d:'More power and top speed'},{k:'brk',n:'Brakes',d:'Stops shorter'},{k:'han',n:'Handling',d:'Quicker lane changes'},{k:'arm',n:'Armor',d:'Scrapes cost less health'}];
 /* ---------- tuning shop: real-world parts ---------- */
 /* base specs used for display and for the weight math. ind: turbo, na (naturally aspirated), ev */
-const SPEC={starter:{hp:187,kg:1620,ind:'na',cls:1},muscle:{hp:717,kg:2000,ind:'sc',cls:1.9},m5:{hp:617,kg:1940,ind:'turbo',cls:2.2},plaid:{hp:1020,kg:2160,ind:'ev',cls:2.8},super:{hp:986,kg:1570,ind:'turbo',cls:3.4},hyper:{hp:1500,kg:1600,ind:'turbo',cls:4.5}};
+const SPEC={starter:{hp:187,kg:1620,ind:'na',cls:1,stock:true},muscle:{hp:717,kg:2000,ind:'sc',cls:1.9},m5:{hp:617,kg:1940,ind:'turbo',cls:2.2},plaid:{hp:1020,kg:2160,ind:'ev',cls:2.8},super:{hp:986,kg:1570,ind:'turbo',cls:3.4},hyper:{hp:1500,kg:1600,ind:'turbo',cls:4.5}};
 /* hp: power gain fraction, tr: launch traction, lat: lane change grip, brk: braking, kg: weight change, drag: aero drag change, arm: damage taken, vm: top speed cap change
    grp+tier: only the highest part in a group counts. req: parts needed first. for: which drivetrains it fits */
 const PARTS=[
@@ -1253,12 +1253,15 @@ const PARTS=[
  {id:'cage',cat:'Protection',n:'Bolt-in roll cage',d:'Stiffer chassis and much safer in a crash.',p:2900,arm:-.2,lat:.02,kg:22}];
 const PCATS=['Engine','Drivetrain','Grip','Brakes','Weight and aero','Protection'];
 const carParts=id=>{if(!S.parts||typeof S.parts!=='object')S.parts={};return S.parts[id]||(S.parts[id]={})};
-const fits=(pt,id)=>{const sp=SPEC[id];if(pt.for&&!pt.for.includes(sp.ind))return false;if(pt.only==='lim'&&!sp.lim)return false;return true};
+const fits=(pt,id)=>{const sp=SPEC[id];if(sp.stock)return false;if(pt.for&&!pt.for.includes(sp.ind))return false;if(pt.only==='lim'&&!sp.lim)return false;return true};
 const partCost=(pt,id)=>Math.round(pt.p*SPEC[id].cls/50)*50;
 /* old 3-level upgrades turn into real parts once */
 function migrateParts(){
   if(!S.parts||typeof S.parts!=='object')S.parts={};
   for(const id in S.parts){const P=S.parts[id];if(P&&P.lim){delete P.lim;S.cash+=1300}}
+  /* stock-only cars: refund anything bought before the lock */
+  for(const id in S.parts){if(!SPEC[id]||!SPEC[id].stock)continue;const P=S.parts[id];if(!S.stockRef)for(const k in P){const pt=PARTS.find(x=>x.id===k);if(pt&&P[k])S.cash+=Math.round(pt.p*SPEC[id].cls/50)*50}S.parts[id]={}}
+  S.stockRef=1;
   for(const id in (S.up||{})){const u=S.up[id]||{};if(!SPEC[id]||u._m)continue;const P=carParts(id),add=k=>{const pt=PARTS.find(x=>x.id===k);if(pt&&fits(pt,id))P[k]=1};
     const e=u.eng|0,b=u.brk|0,h=u.han|0,a=u.arm|0,ind=SPEC[id].ind;
     if(e>=1){add('intake');add(ind==='na'?'na1':ind==='ev'?'ev1':ind==='sc'?'sc1':'st1')}if(e>=2){add('exhaust');add('downpipe');add('ic');add('headers');add('tb');add('ev2')}if(e>=3){add('st2');add('na2');add('sc2')}
@@ -1323,7 +1326,7 @@ function applyRemote(d,force,firstLink){
     if(force||!S.ts||(+cs.ts||0)>S.ts)S=Object.assign(S,JSON.parse(JSON.stringify(cs)));
     if(firstLink)S.cash=Math.max(lc,+cs.cash||0);
     const parts=JSON.parse(JSON.stringify(S.parts||{})),cp=cs.parts&&typeof cs.parts==='object'?cs.parts:{};for(const id in cp){if(!cp[id]||typeof cp[id]!=='object')continue;parts[id]=Object.assign(parts[id]||{},cp[id])}
-    S.own=own;S.mis=mis;S.road=road;S.up=up;S.own.starter=1;S.parts=parts;migrateParts();
+    S.own=own;S.mis=mis;S.road=road;S.up=up;S.own.starter=1;S.parts=parts;if(cs.stockRef)S.stockRef=1;migrateParts();
     if(!S.col||typeof S.col!=='object')S.col={};
     if(!GAR.some(c=>c.id===S.car)||(!S.own[S.car]&&S.dev!==1))S.car='starter';
   }
@@ -1461,6 +1464,7 @@ function buyCar(c){
 }
 function buyPart(pid){
   const id=carSel,pt=PARTS.find(x=>x.id===pid),P=carParts(id);if(!pt||P[pid])return;
+  if(SPEC[id].stock){menuMsg='The '+GAR.find(x=>x.id===id).n+' can\'t be modded.';renderMenu();return}
   if(!S.own[id]&&!dev()){menuMsg='Buy the car first.';renderMenu();return}
   const miss=(pt.req||[]).filter(r=>!P[r]);if(miss.length){menuMsg='Needs '+miss.map(r=>PARTS.find(x=>x.id===r).n).join(', ')+' first.';renderMenu();return}
   const cost=dev()?0:partCost(pt,id);
@@ -1507,7 +1511,8 @@ document.querySelectorAll('#tabRow button').forEach(b=>b.classList.toggle('on',b
      bar('Handling',o.lat,22)+bar('Braking',o.brk,28)+bar('Launch grip',o.cap,17)+bar('Crash protection',1.4-o.arm,1.05);
    U.appendChild(st);
    const owned=!!S.own[id]||dev(),n=PARTS.filter(pt=>fits(pt,id)&&P[pt.id]).length,tot=PARTS.filter(pt=>fits(pt,id)).length;
-   document.getElementById('upHead').textContent='Tuning shop: '+cur.n+'  ·  '+n+' of '+tot+' parts installed';
+   document.getElementById('upHead').textContent='Tuning shop: '+cur.n+'  ·  '+(bs.stock?'stock only':n+' of '+tot+' parts installed');
+   if(bs.stock){const r=mk('','No mods for this one','The Tucson stays bone stock. Buy a different car to start tuning.','Stock',false,null);r.classList.add('flat');U.appendChild(r)}
    PCATS.forEach(c=>{const list=PARTS.filter(pt=>pt.cat===c&&fits(pt,id));if(!list.length)return;
      const h=document.createElement('div');h.className='tcat';h.textContent=c;U.appendChild(h);
      list.forEach(pt=>{const has=!!P[pt.id],miss=(pt.req||[]).filter(r=>!P[r]);

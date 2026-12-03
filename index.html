@@ -1000,7 +1000,7 @@ let m5wheels=[],flames=[],prevGear=-1,burst=0,burstMax=.3;
 const CARS={
  starter:{cap:4.8,P:80,drag:.00028,vmax:61.2,ev:false,w:1.83,l:4.5,brk:11.5,lat:12,wr:.33},
  muscle:{cap:7.6,P:235,drag:.0003,vmax:88.96,ev:false,w:1.92,l:5.03,brk:14.5,lat:12.8,wr:.36},
- m5:{cap:8.8,P:222,drag:.00054,vmax:69.3,ev:false,w:DEFS.m5.W,l:4.8,brk:16.5,lat:14.5,wr:.348},
+ m5:{cap:8.8,P:228,drag:.0003,vmax:89.4,ev:false,w:DEFS.m5.W,l:4.8,brk:16.5,lat:14.5,wr:.348},
  plaid:{cap:13.8,P:450,drag:.00054,vmax:89.4,ev:true,w:1.95,l:4.78,brk:16,lat:14.5,wr:.355},
  super:{cap:10.5,P:290,drag:.0003,vmax:94.8,ev:false,w:1.96,l:4.45,brk:18,lat:16,wr:.34},
  hyper:{cap:12.5,P:560,drag:.00032,vmax:116.7,ev:false,w:2.0,l:4.6,brk:19,lat:16.5,wr:.34}};
@@ -1189,14 +1189,14 @@ const money=n=>'$'+Math.round(n).toLocaleString('en-US');
 const GAR=[
  {id:'starter',n:'Starter Sedan',d:'200 hp, 0-60 in 6.6 s, 137 mph',price:0},
  {id:'muscle',n:'Dodge Challenger SRT Hellcat',d:'717 hp, 0-60 in 3.6 s, 199 mph',price:45000},
- {id:'m5',n:'BMW M5',d:'600 hp, 0-60 in 3.2 s, 155 mph',price:60000},
+ {id:'m5',n:'BMW M5 Competition',d:'617 hp, 0-60 in 3.1 s, 200 mph',price:60000},
  {id:'plaid',n:'Tesla Model S Plaid',d:'1,020 hp, 0-60 in 2.0 s, 200 mph',price:110000},
  {id:'super',n:'Supercar',d:'710 hp, 0-60 in 2.8 s, 212 mph',price:180000},
  {id:'hyper',n:'Hypercar',d:'1,500 hp, 0-60 in 2.4 s, 261 mph',price:450000}];
 const UPS=[{k:'eng',n:'Engine',d:'More power and top speed'},{k:'brk',n:'Brakes',d:'Stops shorter'},{k:'han',n:'Handling',d:'Quicker lane changes'},{k:'arm',n:'Armor',d:'Scrapes cost less health'}];
 /* ---------- tuning shop: real-world parts ---------- */
 /* base specs used for display and for the weight math. ind: turbo, na (naturally aspirated), ev */
-const SPEC={starter:{hp:200,kg:1450,ind:'turbo',cls:1},muscle:{hp:717,kg:2000,ind:'sc',cls:1.9},m5:{hp:600,kg:1940,ind:'turbo',cls:2.2,lim:1},plaid:{hp:1020,kg:2160,ind:'ev',cls:2.8},super:{hp:710,kg:1430,ind:'turbo',cls:3.4},hyper:{hp:1500,kg:1600,ind:'turbo',cls:4.5}};
+const SPEC={starter:{hp:200,kg:1450,ind:'turbo',cls:1},muscle:{hp:717,kg:2000,ind:'sc',cls:1.9},m5:{hp:617,kg:1940,ind:'turbo',cls:2.2},plaid:{hp:1020,kg:2160,ind:'ev',cls:2.8},super:{hp:710,kg:1430,ind:'turbo',cls:3.4},hyper:{hp:1500,kg:1600,ind:'turbo',cls:4.5}};
 /* hp: power gain fraction, tr: launch traction, lat: lane change grip, brk: braking, kg: weight change, drag: aero drag change, arm: damage taken, vm: top speed cap change
    grp+tier: only the highest part in a group counts. req: parts needed first. for: which drivetrains it fits */
 const PARTS=[
@@ -1218,7 +1218,6 @@ const PARTS=[
  {id:'ev1',cat:'Engine',n:'Acceleration boost',tag:'STAGE 1',d:'Software unlock for more motor output.',p:2000,hp:.08,grp:'tune',tier:1,for:['ev']},
  {id:'ev2',cat:'Engine',n:'Battery and inverter cooling',tag:'STAGE 2',d:'Bigger cooling loop so the pack can deliver peak power longer.',p:3500,hp:.10,kg:8,grp:'tune',tier:2,req:['ev1'],for:['ev']},
  {id:'ev3',cat:'Engine',n:'Track mode motors',tag:'STAGE 3',d:'Uprated inverter and motor tune for full track output.',p:9500,hp:.18,grp:'tune',tier:3,req:['ev2'],for:['ev']},
- {id:'lim',cat:'Engine',n:'Speed limiter delete',d:'Removes the 155 mph factory limiter.',p:600,vm:85/69.3,for:['turbo'],only:'lim'},
  {id:'fly',cat:'Drivetrain',n:'Lightweight flywheel',d:'Revs faster between shifts.',p:900,tr:.04,kg:-6,for:['turbo','na','sc']},
  {id:'tcu',cat:'Drivetrain',n:'Transmission tune',d:'Quicker, harder shifts and launch control.',p:700,tr:.05,for:['turbo','na','sc']},
  {id:'lsd',cat:'Drivetrain',n:'Limited-slip differential',d:'Puts power down evenly to both rear wheels.',p:1800,tr:.06,lat:.03,for:['turbo','na','sc']},
@@ -1243,6 +1242,7 @@ const partCost=(pt,id)=>Math.round(pt.p*SPEC[id].cls/50)*50;
 /* old 3-level upgrades turn into real parts once */
 function migrateParts(){
   if(!S.parts||typeof S.parts!=='object')S.parts={};
+  for(const id in S.parts){const P=S.parts[id];if(P&&P.lim){delete P.lim;S.cash+=1300}}
   for(const id in (S.up||{})){const u=S.up[id]||{};if(!SPEC[id]||u._m)continue;const P=carParts(id),add=k=>{const pt=PARTS.find(x=>x.id===k);if(pt&&fits(pt,id))P[k]=1};
     const e=u.eng|0,b=u.brk|0,h=u.han|0,a=u.arm|0,ind=SPEC[id].ind;
     if(e>=1){add('intake');add(ind==='na'?'na1':ind==='ev'?'ev1':ind==='sc'?'sc1':'st1')}if(e>=2){add('exhaust');add('downpipe');add('ic');add('headers');add('tb');add('ev2')}if(e>=3){add('st2');add('na2');add('sc2')}

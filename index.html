@@ -1611,7 +1611,7 @@ function updateAudio(thr){
 
 /* ---------- game state ---------- */
 let lc=0,lcT=0,launchT=0;
-let psi=0;
+let psi=0,scrStreak=0,scrCool=0;
 let state='ready',dist=0,v=26,px=LANES[1],vx=0,spinRate=0,yawC=0,rollC=0,pitchC=0,score=0,best=0,combo=0,comboT=0,crashT=0,shake=0,camX=px*.78,camMode=0,showHB=false,braking=false,thrNow=false,newBest=false,maxCombo=0,topV=0,wlT=0,wlA=null,wlB=null,wlCount=0,damage=0,yawKick=0,yawKickV=0,cy=0,cvy=0,crRate=0,cpRate=0,crashReal=0;
 
 showStart();
@@ -1640,7 +1640,7 @@ function setLevel(i){
 }
 function resetGame(){
   lc=0;lcT=0;launchT=0;lcUI(false);
-  dist=0;v=26;px=LANES[1];waves=[];waveT=14;armYNow=0;xa=null;vx=0;psi=0;spinRate=0;yawC=0;rollC=0;pitchC=0;cy=0;cvy=0;crRate=0;cpRate=0;crashReal=0;resetFx();newBest=false;maxCombo=0;topV=0;wlT=0;wlA=wlB=null;wlCount=0;damage=0;yawKick=0;yawKickV=0;score=0;combo=0;comboT=0;crashT=0;shake=0;camX=px*.78;
+  dist=0;v=26;px=LANES[1];waves=[];waveT=14;armYNow=0;xa=null;vx=0;psi=0;scrStreak=0;scrCool=0;spinRate=0;yawC=0;rollC=0;pitchC=0;cy=0;cvy=0;crRate=0;cpRate=0;crashReal=0;resetFx();newBest=false;maxCombo=0;topV=0;wlT=0;wlA=wlB=null;wlCount=0;damage=0;yawKick=0;yawKickV=0;score=0;combo=0;comboT=0;crashT=0;shake=0;camX=px*.78;
   traffic.forEach(c=>{if(!placeCar(c,70,620)){c.d=dist+600}});
 }
 function showStart(){menuTab='home';$('startView').hidden=false;$('crashView').hidden=true;$('cpView').hidden=true;menuMsg='';renderMenu();$('menu').hidden=false}
@@ -1680,6 +1680,7 @@ function knock(c,dx,lateral,sev){
   c.v=lateral?Math.max(6,c.v*.65+v*.25):c.v+Math.max(0,v-c.v)*.8;c.cvy=1.5+sev*3.2;c.crv=-sg*(lateral?2+sev*3.5:.5+sev);
   if(!lateral)c.crv=(Math.random()-.5)*2;
 }
+const scrMul=()=>Math.min(8,Math.pow(1.8,scrStreak));
 function addDamage(n){damage=Math.min(100,damage+n*(CP.arm||1));combo=0;return damage>=100}
 function impact(c,dx,dz,rv,lateral,ox){
   const sg=dx>=0?1:-1;
@@ -1755,6 +1756,7 @@ function step(dt){
     else if(lc){if(thrNow&&!braking&&lcT>.35)doLaunch();lc=0;lcUI(false)}
     if(lc){const f=document.getElementById('lcFill');if(f)f.style.width=Math.min(100,lcT/.9*100)+'%'}
     steerA+=(steer-steerA)*Math.min(1,dt*(steer?7:10));
+    scrCool=Math.max(0,scrCool-dt);if(!scrCool)scrStreak=0;
     /* real steering: the car only moves sideways by pointing its nose that way, and how fast the nose can swing depends on speed (bicycle model) */
     {const vs=Math.max(v,.01),maxH=Math.min(.5,Math.asin(Math.min(1,CP.lat/vs))),tgtH=steerA*maxH,rMax=Math.max(.0,vs/2.8*Math.tan(.6))*(v<.3?v/.3:1);
      psi+=clamp((tgtH-psi)*Math.min(1,dt*9),-rMax*dt,rMax*dt);vx+=(v*Math.sin(psi)-vx)*Math.min(1,dt*10)}px+=vx*dt-curK*v*v*.22*dt;dist+=v*dt;score+=v*dt*.15*LV.m;if(v>topV)topV=v;checkMissions();
@@ -1830,14 +1832,17 @@ function step(dt){
     let bl=null,br=null;
     for(const c of traffic){
       if(c.hit)continue;
+      const wasT=c.tch>0;c.tch=Math.max(0,(c.tch||0)-1);
       const dz=c.d-dist,dx=c.x-px,ox=(c.w+player.w+.14)/2-Math.abs(dx),oz=(c.l-TIN+player.l)/2-Math.abs(dz);
       if(ox>0&&oz>0){
         c.scrT=(c.scrT||0)-dt;const rv=Math.hypot(v-c.v,vx-c.vxc);
         if(ox<oz){
           const lat=Math.abs(vx-c.vxc),sg=dx>=0?1:-1;
           if(ox<.5&&lat<4.8){
-            px-=sg*(ox+.01);if(vx*sg>0)vx=-sg*Math.min(2,lat*.4+.8);v=Math.max(0,v-2.5*dt);c.scraped=true;if(addDamage(16*dt+lat*3*dt)){crash(c,dx,dz,.8);break}
-            if(!c.scrT||c.scrT<=0){c.scrT=.25;if(addDamage(6)){crash(c,dx,dz,.8);break}emitSparks(px+sg*player.w/2,.45,-dist-dz*.5,10+(lat*3|0),-sg*2);emitSmoke(px+sg*player.w/2,.3,-dist,1,false);crashSound(.22,.3)}shake=Math.max(shake,.3);
+            /* back-to-back scrapes stack: each new scrape within 5 s hurts a lot more than the last */
+            if(!wasT){if(scrCool>0){scrStreak++;pop('SCRAPE x'+scrMul().toFixed(1)+' DAMAGE',scrStreak>=2)}scrCool=5}c.tch=2;const sm=scrMul();
+            px-=sg*(ox+.01);if(vx*sg>0)vx=-sg*Math.min(2,lat*.4+.8);v=Math.max(0,v-2.5*dt);c.scraped=true;if(addDamage((16*dt+lat*3*dt)*sm)){crash(c,dx,dz,.8);break}
+            if(!c.scrT||c.scrT<=0){c.scrT=.25;if(addDamage(6*sm)){crash(c,dx,dz,.8);break}emitSparks(px+sg*player.w/2,.45,-dist-dz*.5,10+(lat*3|0),-sg*2);emitSmoke(px+sg*player.w/2,.3,-dist,1,false);crashSound(.22,.3)}shake=Math.max(shake,.3);
           }else{impact(c,dx,dz,rv,true,ox);if(state!=='run')break}
         }else{
           if(v-c.v<5&&dz>0){

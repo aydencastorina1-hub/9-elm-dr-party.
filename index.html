@@ -999,13 +999,13 @@ const playerCar=buildCar('m5',M5COL[m5i][0]);scene.add(playerCar.root);
 let m5wheels=[],flames=[],prevGear=-1,burst=0,burstMax=.3;
 const CARS={
  starter:{cap:4.8,P:80,drag:.00028,vmax:61.2,ev:false,w:1.83,l:4.5,brk:11.5,lat:12,wr:.33},
- muscle:{cap:7,P:178,drag:.00039,vmax:72.9,ev:false,w:1.9,l:4.5,brk:13,lat:12.5,wr:.34},
+ muscle:{cap:7.6,P:235,drag:.0003,vmax:88.96,ev:false,w:1.92,l:5.03,brk:14.5,lat:12.8,wr:.36},
  m5:{cap:8.8,P:222,drag:.00054,vmax:69.3,ev:false,w:DEFS.m5.W,l:4.8,brk:16.5,lat:14.5,wr:.348},
  plaid:{cap:13.8,P:450,drag:.00054,vmax:89.4,ev:true,w:1.95,l:4.78,brk:16,lat:14.5,wr:.355},
  super:{cap:10.5,P:290,drag:.0003,vmax:94.8,ev:false,w:1.96,l:4.45,brk:18,lat:16,wr:.34},
  hyper:{cap:12.5,P:560,drag:.00032,vmax:116.7,ev:false,w:2.0,l:4.6,brk:19,lat:16.5,wr:.34}};
 const m5Proc=playerCar.root.children[0],m5ProcSav={paint:playerCar.paint,tailMat:playerCar.tailMat,glows:playerCar.glows,amberL:playerCar.amberL,amberR:playerCar.amberR};
-const PCOL=[0x8f959e,0xc8102e,0xf2c318,0x1d3a6e,0xe8e8ec,0x16171b,0x1f6b4a,0xff6a1a];
+const PCOL=[0x8f959e,0xc8102e,0xf2c318,0x1d3a6e,0xe8e8ec,0x16171b,0x1f6b4a,0xff6a1a,0x76c442,0x4b1f6e];
 const procCars={};
 [['starter','sedan',0,[1,1,1]],['muscle','sports',1,[1.03,1.1,1]],['super','sports',2,[1,.93,1.03]],['hyper','sports',3,[1.04,.9,1.06]]].forEach(q=>{
   const pc=buildCar(q[1],PCOL[q[2]]),inner=pc.root.children[0];inner.scale.set(q[3][0],q[3][1],q[3][2]);inner.visible=false;playerCar.root.add(inner);
@@ -1124,6 +1124,30 @@ function loadPlaid(){
   if(window.TESLAB64)go();
   else{const sc=document.createElement('script');sc.src=COARSE?'tesladata_lite.js':'tesladata.js';sc.onload=go;sc.onerror=()=>{plLoading=false};document.head.appendChild(sc)}
 }
+let hcG=null,hcLoading=false,hcWheels=[];
+function loadHellcat(){
+  if(hcG||hcLoading||!T.GLTFLoader)return;hcLoading=true;
+  new T.GLTFLoader().load('hellcat.glb',gl=>{
+    const g=new T.Group();g.rotation.y=Math.PI/2;g.add(gl.scene);
+    const pc=procCars.muscle,paint=new T.MeshPhysicalMaterial({color:PCOL[pc.ci],metalness:.5,roughness:.32,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:.9});
+    const tail=new T.MeshStandardMaterial({color:0x4a0509,emissive:0xff1812,emissiveIntensity:.45});
+    gl.scene.traverse(o=>{
+      if(!o.isMesh)return;o.castShadow=true;const nm=o.material&&o.material.name;
+      if(nm==='greenbody')o.material=paint;
+      else if(nm==='taillights')o.material=tail;
+      else if(nm==='windows'||nm==='glass'){o.material=new T.MeshStandardMaterial({color:0x030305,metalness:.6,roughness:.06,transparent:true,opacity:.96,envMapIntensity:.7})}
+      else if(nm==='chrome'){o.material.metalness=1;o.material.roughness=.15;o.material.envMapIntensity=1}
+      else if(o.material)o.material.envMapIntensity=.8;
+    });
+    gl.scene.traverse(o=>{if(o.name.startsWith('wheel_'))hcWheels.push(o)});
+    const glows=[];for(const s2 of[-1,1])glows.push(makeGlow(g,-2.48,.8,s2*.62));
+    const amb=[new T.MeshStandardMaterial({color:0x6a3e00,emissive:0xff9a00,emissiveIntensity:0}),new T.MeshStandardMaterial({color:0x6a3e00,emissive:0xff9a00,emissiveIntensity:0})];
+    for(const o of pc.sav.glows||[]){if(o.s&&o.s.parent)o.s.parent.remove(o.s)}
+    pc.inner.visible=false;if(pc.inner.parent)pc.inner.parent.remove(pc.inner);
+    g.visible=false;playerCar.root.add(g);pc.inner=g;pc.paint=paint;pc.sav={paint:paint,tailMat:tail,glows:glows,amberL:amb[0],amberR:amb[1]};
+    hcG=g;hcLoading=false;applyCar(true);
+  },undefined,()=>{hcLoading=false});
+}
 function applyCar(quiet){
   CP=effCar(carSel);VMAX=CP.vmax;player.w=CP.w;player.l=CP.l;playerCar.hb.scale.set(CP.w/DEFS.m5.W,1,CP.l/DEFS.m5.L);
   const usePl=carSel==='plaid'&&!!plG,useM5=carSel==='m5'||(carSel==='plaid'&&!plG);
@@ -1134,6 +1158,7 @@ function applyCar(quiet){
   playerCar.paint=sv.paint;playerCar.tailMat=sv.tailMat;playerCar.glows=sv.glows;playerCar.amberL=sv.amberL;playerCar.amberR=sv.amberR;
   playerCar.brk=null;
   if(carSel==='plaid'&&!plG)loadPlaid();
+  if(carSel==='muscle'&&!hcG)loadHellcat();
   if(typeof renderMenu==='function')renderMenu();
   const el=document.getElementById('carName');if(el)el.textContent=carSel==='plaid'?PLCOL[pli][1]:carSel==='m5'?M5COL[m5i][1]:'change color';
 }
@@ -1160,7 +1185,7 @@ const bestOf=i=>+(lsGet('hw3-best-'+i)||0)||0;
 const money=n=>'$'+Math.round(n).toLocaleString('en-US');
 const GAR=[
  {id:'starter',n:'Starter Sedan',d:'200 hp, 0-60 in 6.6 s, 137 mph',price:0},
- {id:'muscle',n:'Muscle V8',d:'480 hp, 0-60 in 4.1 s, 163 mph',price:25000},
+ {id:'muscle',n:'Dodge Challenger SRT Hellcat',d:'717 hp, 0-60 in 3.6 s, 199 mph',price:45000},
  {id:'m5',n:'BMW M5',d:'600 hp, 0-60 in 3.2 s, 155 mph',price:60000},
  {id:'plaid',n:'Tesla Model S Plaid',d:'1,020 hp, 0-60 in 2.0 s, 200 mph',price:110000},
  {id:'super',n:'Supercar',d:'710 hp, 0-60 in 2.8 s, 212 mph',price:180000},
@@ -1168,29 +1193,32 @@ const GAR=[
 const UPS=[{k:'eng',n:'Engine',d:'More power and top speed'},{k:'brk',n:'Brakes',d:'Stops shorter'},{k:'han',n:'Handling',d:'Quicker lane changes'},{k:'arm',n:'Armor',d:'Scrapes cost less health'}];
 /* ---------- tuning shop: real-world parts ---------- */
 /* base specs used for display and for the weight math. ind: turbo, na (naturally aspirated), ev */
-const SPEC={starter:{hp:200,kg:1450,ind:'turbo',cls:1},muscle:{hp:480,kg:1750,ind:'na',cls:1.6},m5:{hp:600,kg:1940,ind:'turbo',cls:2.2,lim:1},plaid:{hp:1020,kg:2160,ind:'ev',cls:2.8},super:{hp:710,kg:1430,ind:'turbo',cls:3.4},hyper:{hp:1500,kg:1600,ind:'turbo',cls:4.5}};
+const SPEC={starter:{hp:200,kg:1450,ind:'turbo',cls:1},muscle:{hp:717,kg:2000,ind:'sc',cls:1.9},m5:{hp:600,kg:1940,ind:'turbo',cls:2.2,lim:1},plaid:{hp:1020,kg:2160,ind:'ev',cls:2.8},super:{hp:710,kg:1430,ind:'turbo',cls:3.4},hyper:{hp:1500,kg:1600,ind:'turbo',cls:4.5}};
 /* hp: power gain fraction, tr: launch traction, lat: lane change grip, brk: braking, kg: weight change, drag: aero drag change, arm: damage taken, vm: top speed cap change
    grp+tier: only the highest part in a group counts. req: parts needed first. for: which drivetrains it fits */
 const PARTS=[
- {id:'intake',cat:'Engine',n:'Cold air intake',d:'Pulls cooler, denser air from outside the engine bay.',p:450,hp:.03,for:['turbo','na']},
- {id:'exhaust',cat:'Engine',n:'Cat-back exhaust',d:'Freer-flowing stainless exhaust. Lighter and a lot louder.',p:1400,hp:.03,kg:-9,for:['turbo','na']},
+ {id:'intake',cat:'Engine',n:'Cold air intake',d:'Pulls cooler, denser air from outside the engine bay.',p:450,hp:.03,for:['turbo','na','sc']},
+ {id:'exhaust',cat:'Engine',n:'Cat-back exhaust',d:'Freer-flowing stainless exhaust. Lighter and a lot louder.',p:1400,hp:.03,kg:-9,for:['turbo','na','sc']},
  {id:'downpipe',cat:'Engine',n:'High-flow downpipes',d:'Less back-pressure right after the turbos.',p:1100,hp:.05,for:['turbo']},
- {id:'headers',cat:'Engine',n:'Long-tube headers',d:'Smoother exhaust flow straight off the cylinders.',p:1600,hp:.06,for:['na']},
+ {id:'headers',cat:'Engine',n:'Long-tube headers',d:'Smoother exhaust flow straight off the cylinders.',p:1600,hp:.06,for:['na','sc']},
  {id:'ic',cat:'Engine',n:'Upgraded intercooler',d:'Keeps charge air cool so power stays up lap after lap.',p:1300,hp:.03,for:['turbo']},
- {id:'tb',cat:'Engine',n:'Ported throttle body',d:'Bigger opening for more airflow at full throttle.',p:700,hp:.02,for:['na']},
+ {id:'tb',cat:'Engine',n:'Ported throttle body',d:'Bigger opening for more airflow at full throttle.',p:700,hp:.02,for:['na','sc']},
  {id:'st1',cat:'Engine',n:'Stage 1 tune',tag:'STAGE 1',d:'ECU flash. More boost and timing on stock parts.',p:900,hp:.12,grp:'tune',tier:1,for:['turbo']},
  {id:'st2',cat:'Engine',n:'Stage 2 tune',tag:'STAGE 2',d:'Tune built around intake, downpipes and intercooler.',p:1200,hp:.22,grp:'tune',tier:2,req:['st1','intake','downpipe','ic'],for:['turbo']},
  {id:'st3',cat:'Engine',n:'Stage 3 hybrid turbos',tag:'STAGE 3',d:'Bigger turbos, E85 fuel system and a custom tune.',p:7800,hp:.40,kg:6,grp:'tune',tier:3,req:['st2','exhaust'],for:['turbo']},
  {id:'na1',cat:'Engine',n:'Stage 1 tune',tag:'STAGE 1',d:'ECU tune for timing, fuel and a higher rev limit.',p:800,hp:.05,grp:'tune',tier:1,for:['na']},
  {id:'na2',cat:'Engine',n:'Stage 2 cam package',tag:'STAGE 2',d:'Aggressive camshaft, valve springs and a matching tune.',p:3200,hp:.14,grp:'tune',tier:2,req:['na1','intake','headers'],for:['na']},
  {id:'na3',cat:'Engine',n:'Stage 3 supercharger kit',tag:'STAGE 3',d:'Bolt-on supercharger with injectors and fuel pump.',p:8900,hp:.38,kg:28,grp:'tune',tier:3,req:['na2','exhaust','tb'],for:['na']},
+ {id:'sc1',cat:'Engine',n:'Stage 1 pulley and tune',tag:'STAGE 1',d:'Smaller supercharger pulley for more boost, with a matching tune.',p:1100,hp:.10,grp:'tune',tier:1,for:['sc']},
+ {id:'sc2',cat:'Engine',n:'Stage 2 tune',tag:'STAGE 2',d:'Bigger pulley drop tuned around the intake, headers and throttle body.',p:1600,hp:.19,grp:'tune',tier:2,req:['sc1','intake','headers','tb'],for:['sc']},
+ {id:'sc3',cat:'Engine',n:'Stage 3 3.0L supercharger',tag:'STAGE 3',d:'Bigger supercharger, E85 fuel system, injectors and a custom tune.',p:9800,hp:.40,kg:9,grp:'tune',tier:3,req:['sc2','exhaust'],for:['sc']},
  {id:'ev1',cat:'Engine',n:'Acceleration boost',tag:'STAGE 1',d:'Software unlock for more motor output.',p:2000,hp:.08,grp:'tune',tier:1,for:['ev']},
  {id:'ev2',cat:'Engine',n:'Battery and inverter cooling',tag:'STAGE 2',d:'Bigger cooling loop so the pack can deliver peak power longer.',p:3500,hp:.10,kg:8,grp:'tune',tier:2,req:['ev1'],for:['ev']},
  {id:'ev3',cat:'Engine',n:'Track mode motors',tag:'STAGE 3',d:'Uprated inverter and motor tune for full track output.',p:9500,hp:.18,grp:'tune',tier:3,req:['ev2'],for:['ev']},
  {id:'lim',cat:'Engine',n:'Speed limiter delete',d:'Removes the 155 mph factory limiter.',p:600,vm:85/69.3,for:['turbo'],only:'lim'},
- {id:'fly',cat:'Drivetrain',n:'Lightweight flywheel',d:'Revs faster between shifts.',p:900,tr:.04,kg:-6,for:['turbo','na']},
- {id:'tcu',cat:'Drivetrain',n:'Transmission tune',d:'Quicker, harder shifts and launch control.',p:700,tr:.05,for:['turbo','na']},
- {id:'lsd',cat:'Drivetrain',n:'Limited-slip differential',d:'Puts power down evenly to both rear wheels.',p:1800,tr:.06,lat:.03,for:['turbo','na']},
+ {id:'fly',cat:'Drivetrain',n:'Lightweight flywheel',d:'Revs faster between shifts.',p:900,tr:.04,kg:-6,for:['turbo','na','sc']},
+ {id:'tcu',cat:'Drivetrain',n:'Transmission tune',d:'Quicker, harder shifts and launch control.',p:700,tr:.05,for:['turbo','na','sc']},
+ {id:'lsd',cat:'Drivetrain',n:'Limited-slip differential',d:'Puts power down evenly to both rear wheels.',p:1800,tr:.06,lat:.03,for:['turbo','na','sc']},
  {id:'tire1',cat:'Grip',n:'Summer performance tires',d:'Sticky street tires. Better launch, turning and braking.',p:1400,tr:.07,lat:.07,brk:.06,grp:'tire',tier:1},
  {id:'tire2',cat:'Grip',n:'Semi-slick track tires',d:'Barely street legal. Huge grip everywhere.',p:2200,tr:.13,lat:.13,brk:.11,grp:'tire',tier:2,req:['tire1']},
  {id:'spring',cat:'Grip',n:'Lowering springs',d:'Drops the car about 1.2 inches. Less body roll.',p:420,lat:.05,drag:-.02,grp:'susp',tier:1},
@@ -1214,7 +1242,7 @@ function migrateParts(){
   if(!S.parts||typeof S.parts!=='object')S.parts={};
   for(const id in (S.up||{})){const u=S.up[id]||{};if(!SPEC[id]||u._m)continue;const P=carParts(id),add=k=>{const pt=PARTS.find(x=>x.id===k);if(pt&&fits(pt,id))P[k]=1};
     const e=u.eng|0,b=u.brk|0,h=u.han|0,a=u.arm|0,ind=SPEC[id].ind;
-    if(e>=1){add('intake');add(ind==='na'?'na1':ind==='ev'?'ev1':'st1')}if(e>=2){add('exhaust');add('downpipe');add('ic');add('headers');add('tb');add('ev2')}if(e>=3){add('st2');add('na2')}
+    if(e>=1){add('intake');add(ind==='na'?'na1':ind==='ev'?'ev1':ind==='sc'?'sc1':'st1')}if(e>=2){add('exhaust');add('downpipe');add('ic');add('headers');add('tb');add('ev2')}if(e>=3){add('st2');add('na2');add('sc2')}
     if(b>=1)add('pads');if(b>=2)add('bbk');if(b>=3)add('ccb');
     if(h>=1)add('tire1');if(h>=2){add('spring');add('coil')}if(h>=3)add('sway');
     if(a>=1)add('bump');if(a>=2)add('cage');
@@ -1961,7 +1989,7 @@ function updateVisuals(dt){
   updWaves(dt);updLife();updArms();updateLoc(dt);updScen();updHOV();
   updateFlames(dt);
   const pr=playerCar.root;
-  {const ws=carSel==='plaid'&&plG?plWheels:carSel==='m5'?m5wheels:[];if(ws.length){const sp=state==='crash'?0:Math.min(v*dt/CP.wr,7*dt);for(const w of ws)w.rotation.z-=sp}}
+  {const ws=carSel==='plaid'&&plG?plWheels:carSel==='m5'?m5wheels:carSel==='muscle'&&hcG?hcWheels:[];if(ws.length){const sp=state==='crash'?0:Math.min(v*dt/CP.wr,7*dt);for(const w of ws)w.rotation.z-=sp}}
   if((state==='exitAnim'||state==='enterAnim')&&xa){yawS+=(-Math.atan(xa.slope)-yawS)*Math.min(1,dt*8);yawC=yawS}
   else if(state==='run'||state==='ready'){yawS+=(clamp(-(steerA*.6*clamp(v/6,0,1)+clamp(vx/CP.lat,-1,1)*.4)*.32*(1-.2*clamp((v-20)/65,0,1)),-.34,.34)-yawS)*Math.min(1,dt*12);yawC=yawS+yawKick}else if(state!=='crash')yawS=yawC;
   if((state==='exitAnim'||state==='enterAnim')&&xa){const cur=(state==='exitAnim'?1:-1)*2*ARM_K*v*v;rollC+=(clamp(-cur*.004,-.05,.05)-rollC)*Math.min(1,dt*3);pitchC+=(Math.atan(xa.grade)*.9-brakeP*.02-pitchC)*Math.min(1,dt*5)}

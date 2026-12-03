@@ -1,3 +1,6 @@
 Textures from Poly Haven (https://polyhaven.com), CC0 public domain:
 - granular_concrete (road surface detail and normal map)
 - concrete_wall_008 (barriers and concrete structures)
+
+3D models:
+- Dodge Challenger SRT Hellcat by goldenobjects (CGTrader free model, https://www.cgtrader.com/designers/goldenobjects). Reduced and converted for the game.

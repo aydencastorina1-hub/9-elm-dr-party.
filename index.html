@@ -1233,6 +1233,7 @@ function loadCode(t){
   if(!db||!user)return;const id=await user.id();if(!id)return;
   const ref=db.collection('data/users/'+id).doc('save');const snap=await ref.get();
   if(snap.exists)applyRemote(snap.data()||{},false);
+  {const m=document.getElementById('xferMsg');if(m)m.textContent='Progress saves to your Claude account automatically on every device you are signed in on.'}
   cloudRef=ref;cloudDirty=true;cloudFlush();
 }catch(e){}})();
 /* accounts + cloud saves on Supabase (only in the hosted build, where HW_CLOUD is set) */

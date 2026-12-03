@@ -346,7 +346,7 @@ T.Material.prototype.customProgramCacheKey=function(){return (this.userData&&thi
 const noBend=m=>{m.userData.noBend=true;return m};
 const bendOff=v=>{const dz=Math.max(BENDZ.value-v.z,-40),q=Math.min(dz,420),h=Math.min(dz,320);v.x+=BEND.value.x*(q*q+420*Math.max(dz-420,0));v.y+=BEND.value.y*h*h;return v};
 
-let VMAX=85;const sN=x=>Math.pow(Math.min(1,Math.max(0,x/VMAX)),.6),LW=4.0,LANES=[-LW,0,LW],WALL=1.5*LW+1.1,RW=2*WALL+2,RAMPX=LW+.2,FOG=0xd27a62;
+let VMAX=85;const sN=x=>Math.pow(Math.min(1,Math.max(0,x/VMAX)),.6),LW=4.0,LANES=[-LW,0,LW],WALL=1.5*LW+.6,RW=2*WALL+2,RAMPX=LW+.2,FOG=0xd27a62;
 const Y=new T.Vector3(0,1,0);
 
 let renderer;
@@ -1841,7 +1841,7 @@ function step(dt){
           if(ox<.5&&lat<4.8){
             /* back-to-back scrapes stack: each new scrape within 5 s hurts a lot more than the last */
             if(!wasT){if(scrCool>0){scrStreak++;pop('SCRAPE x'+scrMul().toFixed(1)+' DAMAGE',scrStreak>=2)}scrCool=5}c.tch=2;const sm=scrMul();
-            px-=sg*(ox+.01);if(vx*sg>0)vx=-sg*Math.min(2,lat*.4+.8);v=Math.max(0,v-2.5*dt);c.scraped=true;if(addDamage((16*dt+lat*3*dt)*sm)){crash(c,dx,dz,.8);break}
+            px-=sg*(ox+.01);{const hw2=player.w/2;px=clamp(px,edgeL(dist)+hw2,edgeR(dist)-hw2)}if(vx*sg>0)vx=-sg*Math.min(2,lat*.4+.8);v=Math.max(0,v-2.5*dt);c.scraped=true;if(addDamage((16*dt+lat*3*dt)*sm)){crash(c,dx,dz,.8);break}
             if(!c.scrT||c.scrT<=0){c.scrT=.25;if(addDamage(6*sm)){crash(c,dx,dz,.8);break}emitSparks(px+sg*player.w/2,.45,-dist-dz*.5,10+(lat*3|0),-sg*2);emitSmoke(px+sg*player.w/2,.3,-dist,1,false);crashSound(.22,.3)}shake=Math.max(shake,.3);
           }else{impact(c,dx,dz,rv,true,ox);if(state!=='run')break}
         }else{

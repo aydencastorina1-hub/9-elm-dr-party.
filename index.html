@@ -159,6 +159,19 @@ body.cine .hud,body.cine #tUI{opacity:0!important;transition:opacity .4s}
 .shield.sm{min-width:30px;height:24px;font-size:10px;border-width:1.5px;box-shadow:inset 0 5px 0 #c8102e;margin-right:10px;vertical-align:middle;color:#f2f0e6}
 .row .rn small{font-size:11px;font-weight:600;color:var(--dim);letter-spacing:.06em;margin-left:6px}
 .row.done{border-color:rgba(111,224,138,.5)}.row.done .rr{color:#6fe08a}
+.tune{border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 14px;background:rgba(0,0,0,.28);display:grid;gap:7px;margin-bottom:6px}
+.tune .tn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:4px}
+.tune .tn small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.tune .tn strong{font-size:19px;font-weight:800;white-space:nowrap}
+.tune .tn em{display:block;font-style:normal;font-size:11px;font-weight:700}
+.tune em.up{color:#6fe08a}.tune em.dn{color:#ff8a6a}
+.tune .tb{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:10px;font-size:11px;color:var(--dim);letter-spacing:.06em}
+.tune .tb i{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.tune .tb b{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold))}
+.tcat{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin:10px 2px 0}
+.row.part.done{opacity:1;cursor:default;border-color:rgba(111,224,138,.35);background:rgba(111,224,138,.06)}.row.part.done .rd{color:var(--dim)}
+.row.part .tfx{display:block;color:#6fe08a;font-size:11px;margin-top:2px}
+@media (max-width:640px){.tune .tn{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .bestline{min-height:18px}
 .hint{margin-top:12px;font-size:12px;color:var(--dim);opacity:.8}
 .bestline{margin-top:14px;font-size:14px;color:var(--gold)}
@@ -1153,6 +1166,78 @@ const GAR=[
  {id:'super',n:'Supercar',d:'710 hp, 0-60 in 2.8 s, 212 mph',price:180000},
  {id:'hyper',n:'Hypercar',d:'1,500 hp, 0-60 in 2.4 s, 261 mph',price:450000}];
 const UPS=[{k:'eng',n:'Engine',d:'More power and top speed'},{k:'brk',n:'Brakes',d:'Stops shorter'},{k:'han',n:'Handling',d:'Quicker lane changes'},{k:'arm',n:'Armor',d:'Scrapes cost less health'}];
+/* ---------- tuning shop: real-world parts ---------- */
+/* base specs used for display and for the weight math. ind: turbo, na (naturally aspirated), ev */
+const SPEC={starter:{hp:200,kg:1450,ind:'turbo',cls:1},muscle:{hp:480,kg:1750,ind:'na',cls:1.6},m5:{hp:600,kg:1940,ind:'turbo',cls:2.2,lim:1},plaid:{hp:1020,kg:2160,ind:'ev',cls:2.8},super:{hp:710,kg:1430,ind:'turbo',cls:3.4},hyper:{hp:1500,kg:1600,ind:'turbo',cls:4.5}};
+/* hp: power gain fraction, tr: launch traction, lat: lane change grip, brk: braking, kg: weight change, drag: aero drag change, arm: damage taken, vm: top speed cap change
+   grp+tier: only the highest part in a group counts. req: parts needed first. for: which drivetrains it fits */
+const PARTS=[
+ {id:'intake',cat:'Engine',n:'Cold air intake',d:'Pulls cooler, denser air from outside the engine bay.',p:450,hp:.03,for:['turbo','na']},
+ {id:'exhaust',cat:'Engine',n:'Cat-back exhaust',d:'Freer-flowing stainless exhaust. Lighter and a lot louder.',p:1400,hp:.03,kg:-9,for:['turbo','na']},
+ {id:'downpipe',cat:'Engine',n:'High-flow downpipes',d:'Less back-pressure right after the turbos.',p:1100,hp:.05,for:['turbo']},
+ {id:'headers',cat:'Engine',n:'Long-tube headers',d:'Smoother exhaust flow straight off the cylinders.',p:1600,hp:.06,for:['na']},
+ {id:'ic',cat:'Engine',n:'Upgraded intercooler',d:'Keeps charge air cool so power stays up lap after lap.',p:1300,hp:.03,for:['turbo']},
+ {id:'tb',cat:'Engine',n:'Ported throttle body',d:'Bigger opening for more airflow at full throttle.',p:700,hp:.02,for:['na']},
+ {id:'st1',cat:'Engine',n:'Stage 1 tune',tag:'STAGE 1',d:'ECU flash. More boost and timing on stock parts.',p:900,hp:.12,grp:'tune',tier:1,for:['turbo']},
+ {id:'st2',cat:'Engine',n:'Stage 2 tune',tag:'STAGE 2',d:'Tune built around intake, downpipes and intercooler.',p:1200,hp:.22,grp:'tune',tier:2,req:['st1','intake','downpipe','ic'],for:['turbo']},
+ {id:'st3',cat:'Engine',n:'Stage 3 hybrid turbos',tag:'STAGE 3',d:'Bigger turbos, E85 fuel system and a custom tune.',p:7800,hp:.40,kg:6,grp:'tune',tier:3,req:['st2','exhaust'],for:['turbo']},
+ {id:'na1',cat:'Engine',n:'Stage 1 tune',tag:'STAGE 1',d:'ECU tune for timing, fuel and a higher rev limit.',p:800,hp:.05,grp:'tune',tier:1,for:['na']},
+ {id:'na2',cat:'Engine',n:'Stage 2 cam package',tag:'STAGE 2',d:'Aggressive camshaft, valve springs and a matching tune.',p:3200,hp:.14,grp:'tune',tier:2,req:['na1','intake','headers'],for:['na']},
+ {id:'na3',cat:'Engine',n:'Stage 3 supercharger kit',tag:'STAGE 3',d:'Bolt-on supercharger with injectors and fuel pump.',p:8900,hp:.38,kg:28,grp:'tune',tier:3,req:['na2','exhaust','tb'],for:['na']},
+ {id:'ev1',cat:'Engine',n:'Acceleration boost',tag:'STAGE 1',d:'Software unlock for more motor output.',p:2000,hp:.08,grp:'tune',tier:1,for:['ev']},
+ {id:'ev2',cat:'Engine',n:'Battery and inverter cooling',tag:'STAGE 2',d:'Bigger cooling loop so the pack can deliver peak power longer.',p:3500,hp:.10,kg:8,grp:'tune',tier:2,req:['ev1'],for:['ev']},
+ {id:'ev3',cat:'Engine',n:'Track mode motors',tag:'STAGE 3',d:'Uprated inverter and motor tune for full track output.',p:9500,hp:.18,grp:'tune',tier:3,req:['ev2'],for:['ev']},
+ {id:'lim',cat:'Engine',n:'Speed limiter delete',d:'Removes the 155 mph factory limiter.',p:600,vm:85/69.3,for:['turbo'],only:'lim'},
+ {id:'fly',cat:'Drivetrain',n:'Lightweight flywheel',d:'Revs faster between shifts.',p:900,tr:.04,kg:-6,for:['turbo','na']},
+ {id:'tcu',cat:'Drivetrain',n:'Transmission tune',d:'Quicker, harder shifts and launch control.',p:700,tr:.05,for:['turbo','na']},
+ {id:'lsd',cat:'Drivetrain',n:'Limited-slip differential',d:'Puts power down evenly to both rear wheels.',p:1800,tr:.06,lat:.03,for:['turbo','na']},
+ {id:'tire1',cat:'Grip',n:'Summer performance tires',d:'Sticky street tires. Better launch, turning and braking.',p:1400,tr:.07,lat:.07,brk:.06,grp:'tire',tier:1},
+ {id:'tire2',cat:'Grip',n:'Semi-slick track tires',d:'Barely street legal. Huge grip everywhere.',p:2200,tr:.13,lat:.13,brk:.11,grp:'tire',tier:2,req:['tire1']},
+ {id:'spring',cat:'Grip',n:'Lowering springs',d:'Drops the car about 1.2 inches. Less body roll.',p:420,lat:.05,drag:-.02,grp:'susp',tier:1},
+ {id:'coil',cat:'Grip',n:'Adjustable coilovers',d:'Height and damping you can dial in.',p:2400,lat:.10,drag:-.03,grp:'susp',tier:2,req:['spring']},
+ {id:'sway',cat:'Grip',n:'Adjustable sway bars',d:'Flatter, sharper lane changes.',p:550,lat:.04},
+ {id:'pads',cat:'Brakes',n:'Performance pads and lines',d:'Track pads with steel-braided lines.',p:380,brk:.08,grp:'brake',tier:1},
+ {id:'bbk',cat:'Brakes',n:'Big brake kit',d:'6-piston calipers on 15-inch two-piece rotors.',p:3900,brk:.18,kg:4,grp:'brake',tier:2,req:['pads']},
+ {id:'ccb',cat:'Brakes',n:'Carbon ceramic brakes',d:'Fade-proof and much lighter than steel.',p:9200,brk:.26,kg:-18,grp:'brake',tier:3,req:['bbk']},
+ {id:'wheels',cat:'Weight and aero',n:'Forged wheels',d:'Lighter wheels, less unsprung weight.',p:3400,kg:-14,lat:.02},
+ {id:'carbon',cat:'Weight and aero',n:'Carbon hood and roof',d:'Swaps steel panels for carbon fiber.',p:2800,kg:-20},
+ {id:'strip',cat:'Weight and aero',n:'Interior delete',d:'Rear seats, sound deadening and trim come out.',p:300,kg:-45},
+ {id:'aero',cat:'Weight and aero',n:'Splitter and rear wing',d:'Real downforce. Grips harder at speed but adds drag.',p:1900,lat:.05,drag:.06},
+ {id:'bump',cat:'Protection',n:'Reinforced bumpers',d:'Steel crash beams front and rear.',p:900,arm:-.15,kg:12},
+ {id:'cage',cat:'Protection',n:'Bolt-in roll cage',d:'Stiffer chassis and much safer in a crash.',p:2900,arm:-.2,lat:.02,kg:22}];
+const PCATS=['Engine','Drivetrain','Grip','Brakes','Weight and aero','Protection'];
+const carParts=id=>{if(!S.parts||typeof S.parts!=='object')S.parts={};return S.parts[id]||(S.parts[id]={})};
+const fits=(pt,id)=>{const sp=SPEC[id];if(pt.for&&!pt.for.includes(sp.ind))return false;if(pt.only==='lim'&&!sp.lim)return false;return true};
+const partCost=(pt,id)=>Math.round(pt.p*SPEC[id].cls/50)*50;
+/* old 3-level upgrades turn into real parts once */
+function migrateParts(){
+  if(!S.parts||typeof S.parts!=='object')S.parts={};
+  for(const id in (S.up||{})){const u=S.up[id]||{};if(!SPEC[id]||u._m)continue;const P=carParts(id),add=k=>{const pt=PARTS.find(x=>x.id===k);if(pt&&fits(pt,id))P[k]=1};
+    const e=u.eng|0,b=u.brk|0,h=u.han|0,a=u.arm|0,ind=SPEC[id].ind;
+    if(e>=1){add('intake');add(ind==='na'?'na1':ind==='ev'?'ev1':'st1')}if(e>=2){add('exhaust');add('downpipe');add('ic');add('headers');add('tb');add('ev2')}if(e>=3){add('st2');add('na2')}
+    if(b>=1)add('pads');if(b>=2)add('bbk');if(b>=3)add('ccb');
+    if(h>=1)add('tire1');if(h>=2){add('spring');add('coil')}if(h>=3)add('sway');
+    if(a>=1)add('bump');if(a>=2)add('cage');
+    u._m=1;S.up[id]=u}
+}
+function tunedSpec(id,extra){
+  const b=CARS[id],sp=SPEC[id],P=Object.assign({},carParts(id));if(extra)P[extra]=1;
+  let hp=1,tr=1,lat=1,brk=1,kg=0,drag=1,arm=1,vm=1;const best={};
+  for(const pt of PARTS){if(!P[pt.id]||!fits(pt,id))continue;if(pt.grp){const c=best[pt.grp];if(!c||pt.tier>c.tier)best[pt.grp]=pt;continue}
+    hp+=pt.hp||0;tr+=pt.tr||0;lat+=pt.lat||0;brk+=pt.brk||0;kg+=pt.kg||0;drag+=pt.drag||0;arm+=pt.arm||0;if(pt.vm)vm*=pt.vm}
+  for(const g in best){const pt=best[g];hp+=pt.hp||0;tr+=pt.tr||0;lat+=pt.lat||0;brk+=pt.brk||0;kg+=pt.kg||0;drag+=pt.drag||0;arm+=pt.arm||0}
+  const W=sp.kg+kg,wr=sp.kg/W,o=Object.assign({},b);
+  o.P=b.P*hp*wr;o.cap=b.cap*tr*Math.pow(wr,.35);o.drag=b.drag*drag;o.brk=b.brk*brk*Math.pow(wr,.25);o.lat=b.lat*lat*Math.pow(wr,.3);o.arm=Math.max(.35,arm);
+  o.vmax=Math.min(125,b.vmax*vm*Math.pow(hp*wr/drag,1/3)*(sp.lim&&vm===1?0:1)+(sp.lim&&vm===1?b.vmax:0));
+  o.hp=Math.round(sp.hp*hp);o.kg=Math.round(W);
+  return o;
+}
+/* same physics as the game loop, so the numbers are exactly what you get on the road */
+function perfOf(o){let v=0,t=0,t60=null;const dt=1/240;
+  while(t<90){const a=Math.min(o.cap,o.P/Math.max(v,10))-o.drag*v*v-(v>.3?.1:0);v=Math.min(o.vmax,v+a*dt);t+=dt;if(t60===null&&v>=26.822)t60=t;if(a<.004||v>=o.vmax-.01)break}
+  return {z60:t60===null?99:t60,top:v*2.237}}
+const specLine=id=>{const o=tunedSpec(id),pf=perfOf(o);return o.hp.toLocaleString('en-US')+' hp, 0-60 in '+pf.z60.toFixed(1)+' s, '+Math.round(pf.top)+' mph'};
+
 const ROADS={
  lie:{curv:[.00045,.00009],work:.12,waveEvery:75,n:'Long Island Expressway',env:'day',sky:'city',gnd:'grass',trees:1,sound:1,limit:55,
    signs:[['495 EAST','Long Island Expwy','Riverhead'],['EXIT 40','Jericho Tpke','1/2 mile'],['EXIT 41','Wantagh Pkwy','1 mile'],['495 WEST','Midtown Tunnel','Manhattan']]},
@@ -1190,7 +1275,8 @@ function applyRemote(d,force,firstLink){
     const lc=+S.cash||0;
     if(force||!S.ts||(+cs.ts||0)>S.ts)S=Object.assign(S,JSON.parse(JSON.stringify(cs)));
     if(firstLink)S.cash=Math.max(lc,+cs.cash||0);
-    S.own=own;S.mis=mis;S.road=road;S.up=up;S.own.starter=1;
+    const parts=JSON.parse(JSON.stringify(S.parts||{})),cp=cs.parts&&typeof cs.parts==='object'?cs.parts:{};for(const id in cp){if(!cp[id]||typeof cp[id]!=='object')continue;parts[id]=Object.assign(parts[id]||{},cp[id])}
+    S.own=own;S.mis=mis;S.road=road;S.up=up;S.own.starter=1;S.parts=parts;migrateParts();
     if(!S.col||typeof S.col!=='object')S.col={};
     if(!GAR.some(c=>c.id===S.car)||(!S.own[S.car]&&S.dev!==1))S.car='starter';
   }
@@ -1305,10 +1391,7 @@ const stars=()=>Object.keys(S.mis).length;
 const dev=()=>S.dev===1;
 const roadOpen=i=>dev()||stars()>=STAR_REQ[i];
 const roadStars=i=>[0,1,2].filter(j=>S.mis[i+'_'+j]).length;
-function effCar(id){
-  const b=CARS[id],e=upLv(id,'eng'),o=Object.assign({},b);
-  o.P=b.P*(1+.08*e);o.cap=b.cap*(1+.05*e);o.vmax=b.vmax*(1+.03*e);o.brk=b.brk*(1+.1*upLv(id,'brk'));o.lat=b.lat*(1+.07*upLv(id,'han'));o.arm=1-.15*upLv(id,'arm');return o;
-}
+function effCar(id){return tunedSpec(id)}
 let newUnlocks=[],runPaid=false,menuTab='home',menuMsg='';
 const SHIELDS=['495','678','278','95','BELT'],TRAF=['Light traffic','Moderate traffic','Heavy traffic','Bumper to bumper','Insane traffic'];
 function misProg(m){return m.t==='score'?score:m.t==='wl'?wlCount:m.t==='mph'?topV*2.237:m.t==='dist'?dist:maxCombo}
@@ -1329,11 +1412,16 @@ function buyCar(c){
   if(S.cash<c.price){menuMsg='Not enough cash for the '+c.n+'. You need '+money(c.price-S.cash)+' more.';renderMenu();return}
   S.cash-=c.price;S.own[c.id]=1;menuMsg='Bought the '+c.n+'.';saveS();setCar(c.id);
 }
-function buyUp(k){
-  const c=GAR.find(x=>x.id===carSel),lv=upLv(c.id,k);if(lv>=3)return;
-  const cost=dev()?0:upCost(c,k);
+function buyPart(pid){
+  const id=carSel,pt=PARTS.find(x=>x.id===pid),P=carParts(id);if(!pt||P[pid])return;
+  if(!S.own[id]&&!dev()){menuMsg='Buy the car first.';renderMenu();return}
+  const miss=(pt.req||[]).filter(r=>!P[r]);if(miss.length){menuMsg='Needs '+miss.map(r=>PARTS.find(x=>x.id===r).n).join(', ')+' first.';renderMenu();return}
+  const cost=dev()?0:partCost(pt,id);
   if(S.cash<cost){menuMsg='Not enough cash. You need '+money(cost-S.cash)+' more.';renderMenu();return}
-  S.cash-=cost;if(!S.up[c.id])S.up[c.id]={};S.up[c.id][k]=lv+1;menuMsg='';saveS();applyCar();
+  const before=perfOf(tunedSpec(id)),bhp=tunedSpec(id).hp;
+  S.cash-=cost;P[pid]=1;saveS();applyCar();
+  const o=tunedSpec(id),pf=perfOf(o);
+  menuMsg='Installed '+pt.n+'. Now '+o.hp+' hp ('+(o.hp-bhp>=0?'+':'')+(o.hp-bhp)+'), 0-60 '+pf.z60.toFixed(1)+' s, top speed '+Math.round(pf.top)+' mph.';renderMenu();
 }
 function renderMenu(){
   const L=document.getElementById('lvList'),C=document.getElementById('carList');if(!L||!C)return;
@@ -1354,20 +1442,39 @@ document.querySelectorAll('#tabRow button').forEach(b=>b.classList.toggle('on',b
    document.getElementById('homeShield').textContent=SHIELDS[lvl];document.getElementById('homeTraffic').textContent=TRAF[lvl]+'  \u00b7  x'+LEVELS[lvl].m+' points';
    document.getElementById('homeRoad').textContent=L0.n;document.getElementById('homeStars').textContent='\u2605'.repeat(rs)+'\u2606'.repeat(3-rs);
    document.getElementById('homeMis').textContent=rs+' of 3 missions done';
-   document.getElementById('homeCar').textContent=car.n;document.getElementById('homeCarSpec').textContent=car.d}
+   document.getElementById('homeCar').textContent=car.n;document.getElementById('homeCarSpec').textContent=specLine(car.id)}
   L.textContent='';C.textContent='';
   LOCS.forEach((lo,i)=>{const ok=roadOpen(i);
     L.appendChild(mk(i===lvl?' on':'','<span class="shield sm">'+SHIELDS[i]+'</span>'+lo.n,TRAF[i]+', x'+LEVELS[i].m+' points',ok?roadStars(i)+' / 3 stars':'Needs '+STAR_REQ[i]+' stars',ok,()=>setLevel(i)))});
   const M=document.getElementById('misList');M.textContent='';
   MIS[lvl].forEach((m,j)=>{const dn=!!S.mis[lvl+'_'+j];const r=mk(dn?' done':'',misText(m),'Reward '+money(misRew(lvl,j)),dn?'Done':'1 star',true,null);r.classList.add('flat');M.appendChild(r)});
   GAR.forEach(c=>{const own=!!S.own[c.id];
-    C.appendChild(mk(c.id===carSel?' on':'',c.n,c.d,own?(c.id===carSel?'Driving':'Owned'):dev()?'Free (creator)':money(c.price),true,()=>buyCar(c)))});
+    C.appendChild(mk(c.id===carSel?' on':'',c.n,own?specLine(c.id):c.d,own?(c.id===carSel?'Driving':'Owned'):dev()?'Free (creator)':money(c.price),true,()=>buyCar(c)))});
   const U=document.getElementById('upList');U.textContent='';const cur=GAR.find(x=>x.id===carSel);
   document.getElementById('upHead').textContent='Upgrades for '+cur.n;
-  UPS.forEach(u=>{const lv=upLv(cur.id,u.k);U.appendChild(mk('',u.n+' <small>level '+lv+' of 3</small>',u.d,lv>=3?'Maxed':dev()?'Free (creator)':money(upCost(cur,u.k)),lv<3,()=>buyUp(u.k)))});
+  {const id=cur.id,o=tunedSpec(id),pf=perfOf(o),base=perfOf(CARS[id]),bs=SPEC[id],P=carParts(id);
+   const bar=(lbl,val,max)=>'<div class="tb"><span>'+lbl+'</span><i><b style="width:'+Math.round(Math.min(1,val/max)*100)+'%"></b></i></div>';
+   const st=document.createElement('div');st.className='tune';
+   const d=(a,b2,lower,int)=>{const df=a-b2;if(Math.abs(df)<.05)return '';return '<em class="'+((lower?df<0:df>0)?'up':'dn')+'">'+(df>0?'+':'')+(int||Math.abs(df)>=10?Math.round(df):df.toFixed(1))+'</em>'};
+   st.innerHTML='<div class="tn"><div><small>Power</small><strong>'+o.hp.toLocaleString('en-US')+' hp</strong>'+d(o.hp,bs.hp)+'</div><div><small>0-60 mph</small><strong>'+pf.z60.toFixed(1)+' s</strong>'+d(pf.z60,base.z60,true)+'</div><div><small>Top speed</small><strong>'+Math.round(pf.top)+' mph</strong>'+d(pf.top,base.top)+'</div><div><small>Weight</small><strong>'+o.kg.toLocaleString('en-US')+' kg</strong>'+d(o.kg,bs.kg,true,1)+'</div></div>'+
+     bar('Handling',o.lat,22)+bar('Braking',o.brk,28)+bar('Launch grip',o.cap,17)+bar('Crash protection',1.4-o.arm,1.05);
+   U.appendChild(st);
+   const owned=!!S.own[id]||dev(),n=PARTS.filter(pt=>fits(pt,id)&&P[pt.id]).length,tot=PARTS.filter(pt=>fits(pt,id)).length;
+   document.getElementById('upHead').textContent='Tuning shop: '+cur.n+'  ·  '+n+' of '+tot+' parts installed';
+   PCATS.forEach(c=>{const list=PARTS.filter(pt=>pt.cat===c&&fits(pt,id));if(!list.length)return;
+     const h=document.createElement('div');h.className='tcat';h.textContent=c;U.appendChild(h);
+     list.forEach(pt=>{const has=!!P[pt.id],miss=(pt.req||[]).filter(r=>!P[r]);
+       let eff='';if(!has){const o2=tunedSpec(id,pt.id),p2=perfOf(o2),bits=[];
+         if(o2.hp!==o.hp)bits.push('+'+(o2.hp-o.hp)+' hp');if(Math.abs(p2.z60-pf.z60)>=.05)bits.push('0-60 '+(p2.z60-pf.z60>0?'+':'')+(p2.z60-pf.z60).toFixed(1)+' s');
+         if(Math.abs(p2.top-pf.top)>=1)bits.push((p2.top>pf.top?'+':'')+Math.round(p2.top-pf.top)+' mph top');if(o2.kg!==o.kg)bits.push((o2.kg>o.kg?'+':'')+(o2.kg-o.kg)+' kg');
+         if(o2.lat-o.lat>.05)bits.push('handling up');if(o2.brk-o.brk>.05)bits.push('braking up');if(o2.cap-o.cap>.05&&!bits.some(x=>x.startsWith('0-60')))bits.push('launch up');if(o2.arm<o.arm)bits.push('less crash damage');
+         eff=bits.length?'<span class="tfx">'+bits.join('  ·  ')+'</span>':''}
+       const right=has?'Installed':!owned?'Buy car first':miss.length?'Needs '+PARTS.find(x=>x.id===miss[0]).n:dev()?'Free (creator)':money(partCost(pt,id));
+       const r=mk(has?' done':'',pt.n+(pt.tag?' <small>'+pt.tag+'</small>':''),pt.d+eff,right,!has&&owned&&!miss.length,()=>buyPart(pt.id));r.classList.add('part');U.appendChild(r)})})}
   document.getElementById('sBest').textContent=menuMsg;
 }
 let lvl=Math.min(4,Math.max(0,S.road|0));if(!roadOpen(lvl))lvl=0;
+migrateParts();
 carSel=S.car;
 for(const k in procCars){const ci=S.col[k];if(ci!=null&&PCOL[ci]!=null){procCars[k].ci=ci;procCars[k].paint.color.setHex(PCOL[ci])}}
 let LV=LEVELS[lvl];

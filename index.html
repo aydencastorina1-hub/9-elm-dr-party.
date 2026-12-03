@@ -1007,7 +1007,7 @@ const player={w:DEFS.m5.W,l:DEFS.m5.L};
 const playerCar=buildCar('m5',M5COL[m5i][0]);scene.add(playerCar.root);
 let m5wheels=[],flames=[],prevGear=-1,burst=0,burstMax=.3;
 const CARS={
- starter:{cap:4.8,P:80,drag:.00028,vmax:61.2,ev:false,w:1.83,l:4.5,brk:11.5,lat:12,wr:.33},
+ starter:{cap:4.9,P:56,drag:.00026,vmax:55.9,ev:false,w:1.87,l:4.61,brk:11.5,lat:11.6,wr:.38},
  muscle:{cap:7.6,P:235,drag:.0003,vmax:88.96,ev:false,w:1.92,l:5.03,brk:14.5,lat:12.8,wr:.36},
  m5:{cap:8.8,P:228,drag:.0003,vmax:89.4,ev:false,w:DEFS.m5.W,l:4.8,brk:16.5,lat:14.5,wr:.348},
  plaid:{cap:13.8,P:450,drag:.00054,vmax:89.4,ev:true,w:1.95,l:4.78,brk:16,lat:14.5,wr:.355},
@@ -1136,6 +1136,7 @@ function loadPlaid(){
 /* real 3D models that replace a procedural car: key -> data file, which material is paint, which is the taillight */
 const MODELS={
   muscle:{src:'hellcatdata.js',v:'HCB64',isPaint:m=>m.name==='greenbody',isTail:m=>m.name==='taillights',isGlass:m=>m.name==='windows'||m.name==='glass',glow:[-2.48,.8,.62]},
+  starter:{src:'tucsondata.js',v:'TUB64',isPaint:m=>m.name==='body',isTail:m=>m.name==='r_lights.001'||m.name==='r_glass.001',isGlass:m=>m.name==='d_glass.001'||m.name==='glass.001',glow:[-2.25,.95,.72]},
   super:{src:'sf90data.js',v:'SFB64',isPaint:m=>m.name==='sf90_car_p',isTail:m=>m.name==='sf90_redglass'||m.name==='Red glass',isGlass:m=>m.name==='Glass'||m.name==='sf90_glass',isRubber:m=>m.name.startsWith('Rubber'),glow:[-2.2,.75,.7]},
   hyper:{src:'zondadata.js',v:'ZRB64',isPaint:m=>m.name.startsWith('dbl_bumper_f_004'),isCarbon:m=>m.name.startsWith('dbl_interior_002'),isTail:m=>m.name.startsWith('dbl_bumper_r_006'),isGlass:m=>m.name==='zglass',glow:[-2.38,.68,.72]}};
 const modelG={},modelWheels={},modelLoading={};
@@ -1202,7 +1203,7 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const bestOf=i=>+(lsGet('hw3-best-'+i)||0)||0;
 const money=n=>'$'+Math.round(n).toLocaleString('en-US');
 const GAR=[
- {id:'starter',n:'Starter Sedan',d:'200 hp, 0-60 in 6.6 s, 137 mph',price:0},
+ {id:'starter',n:'Hyundai Tucson N Line',d:'187 hp, 0-60 in 8.1 s, 125 mph',price:0},
  {id:'muscle',n:'Dodge Challenger SRT Hellcat',d:'717 hp, 0-60 in 3.6 s, 199 mph',price:45000},
  {id:'m5',n:'BMW M5 Competition',d:'617 hp, 0-60 in 3.1 s, 200 mph',price:60000},
  {id:'plaid',n:'Tesla Model S Plaid',d:'1,020 hp, 0-60 in 2.0 s, 200 mph',price:110000},
@@ -1211,7 +1212,7 @@ const GAR=[
 const UPS=[{k:'eng',n:'Engine',d:'More power and top speed'},{k:'brk',n:'Brakes',d:'Stops shorter'},{k:'han',n:'Handling',d:'Quicker lane changes'},{k:'arm',n:'Armor',d:'Scrapes cost less health'}];
 /* ---------- tuning shop: real-world parts ---------- */
 /* base specs used for display and for the weight math. ind: turbo, na (naturally aspirated), ev */
-const SPEC={starter:{hp:200,kg:1450,ind:'turbo',cls:1},muscle:{hp:717,kg:2000,ind:'sc',cls:1.9},m5:{hp:617,kg:1940,ind:'turbo',cls:2.2},plaid:{hp:1020,kg:2160,ind:'ev',cls:2.8},super:{hp:986,kg:1570,ind:'turbo',cls:3.4},hyper:{hp:1500,kg:1600,ind:'turbo',cls:4.5}};
+const SPEC={starter:{hp:187,kg:1620,ind:'na',cls:1},muscle:{hp:717,kg:2000,ind:'sc',cls:1.9},m5:{hp:617,kg:1940,ind:'turbo',cls:2.2},plaid:{hp:1020,kg:2160,ind:'ev',cls:2.8},super:{hp:986,kg:1570,ind:'turbo',cls:3.4},hyper:{hp:1500,kg:1600,ind:'turbo',cls:4.5}};
 /* hp: power gain fraction, tr: launch traction, lat: lane change grip, brk: braking, kg: weight change, drag: aero drag change, arm: damage taken, vm: top speed cap change
    grp+tier: only the highest part in a group counts. req: parts needed first. for: which drivetrains it fits */
 const PARTS=[

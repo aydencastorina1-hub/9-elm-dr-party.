@@ -1011,7 +1011,7 @@ const CARS={
  muscle:{cap:7.6,P:235,drag:.0003,vmax:88.96,ev:false,w:1.92,l:5.03,brk:14.5,lat:12.8,wr:.36},
  m5:{cap:8.8,P:228,drag:.0003,vmax:89.4,ev:false,w:DEFS.m5.W,l:4.8,brk:16.5,lat:14.5,wr:.348},
  plaid:{cap:13.8,P:450,drag:.00054,vmax:89.4,ev:true,w:1.95,l:4.78,brk:16,lat:14.5,wr:.355},
- super:{cap:10.5,P:290,drag:.0003,vmax:94.8,ev:false,w:1.96,l:4.45,brk:18,lat:16,wr:.34},
+ super:{cap:11.1,P:420,drag:.00031,vmax:94.3,ev:false,w:1.97,l:4.71,brk:18,lat:16,wr:.34},
  hyper:{cap:12.5,P:560,drag:.00032,vmax:116.7,ev:false,w:2.0,l:4.89,brk:19,lat:16.5,wr:.34}};
 const m5Proc=playerCar.root.children[0],m5ProcSav={paint:playerCar.paint,tailMat:playerCar.tailMat,glows:playerCar.glows,amberL:playerCar.amberL,amberR:playerCar.amberR};
 const PCOL=[0x8f959e,0xc8102e,0xf2c318,0x1d3a6e,0xe8e8ec,0x16171b,0x1f6b4a,0xff6a1a,0x76c442,0x4b1f6e];
@@ -1136,6 +1136,7 @@ function loadPlaid(){
 /* real 3D models that replace a procedural car: key -> data file, which material is paint, which is the taillight */
 const MODELS={
   muscle:{src:'hellcatdata.js',v:'HCB64',isPaint:m=>m.name==='greenbody',isTail:m=>m.name==='taillights',isGlass:m=>m.name==='windows'||m.name==='glass',glow:[-2.48,.8,.62]},
+  super:{src:'sf90data.js',v:'SFB64',isPaint:m=>m.name==='sf90_car_p',isTail:m=>m.name==='sf90_redglass'||m.name==='Red glass',isGlass:m=>m.name==='Glass'||m.name==='sf90_glass',isRubber:m=>m.name.startsWith('Rubber'),glow:[-2.2,.75,.7]},
   hyper:{src:'zondadata.js',v:'ZRB64',isPaint:m=>m.name.startsWith('dbl_bumper_f_004'),isCarbon:m=>m.name.startsWith('dbl_interior_002'),isTail:m=>m.name.startsWith('dbl_bumper_r_006'),isGlass:m=>m.name==='zglass',glow:[-2.38,.68,.72]}};
 const modelG={},modelWheels={},modelLoading={};
 let hcG=null,hcWheels=[];
@@ -1151,6 +1152,7 @@ function loadModelCar(key){
     const glass=new T.MeshStandardMaterial({color:0x030305,metalness:.6,roughness:.06,transparent:true,opacity:.96,envMapIntensity:.7});
     gl.scene.traverse(o=>{
       if(!o.isMesh)return;o.castShadow=true;const m=o.material;if(!m)return;
+      if(M.isRubber&&M.isRubber(m)){m.color.setHex(0x151517);m.roughness=.85;m.metalness=0}
       if(M.isPaint(m))o.material=paint;else if(M.isCarbon&&M.isCarbon(m))o.material=carbon;else if(M.isTail(m))o.material=tail;else if(M.isGlass(m))o.material=glass;
       else if(m.name==='chrome'){m.metalness=1;m.roughness=.15;m.envMapIntensity=1}else m.envMapIntensity=.8;
     });
@@ -1204,12 +1206,12 @@ const GAR=[
  {id:'muscle',n:'Dodge Challenger SRT Hellcat',d:'717 hp, 0-60 in 3.6 s, 199 mph',price:45000},
  {id:'m5',n:'BMW M5 Competition',d:'617 hp, 0-60 in 3.1 s, 200 mph',price:60000},
  {id:'plaid',n:'Tesla Model S Plaid',d:'1,020 hp, 0-60 in 2.0 s, 200 mph',price:110000},
- {id:'super',n:'Supercar',d:'710 hp, 0-60 in 2.8 s, 212 mph',price:180000},
+ {id:'super',n:'Ferrari SF90 Stradale',d:'986 hp, 0-60 in 2.5 s, 211 mph',price:180000},
  {id:'hyper',n:'Pagani Zonda R',d:'1,500 hp, 0-60 in 2.4 s, 261 mph',price:450000}];
 const UPS=[{k:'eng',n:'Engine',d:'More power and top speed'},{k:'brk',n:'Brakes',d:'Stops shorter'},{k:'han',n:'Handling',d:'Quicker lane changes'},{k:'arm',n:'Armor',d:'Scrapes cost less health'}];
 /* ---------- tuning shop: real-world parts ---------- */
 /* base specs used for display and for the weight math. ind: turbo, na (naturally aspirated), ev */
-const SPEC={starter:{hp:200,kg:1450,ind:'turbo',cls:1},muscle:{hp:717,kg:2000,ind:'sc',cls:1.9},m5:{hp:617,kg:1940,ind:'turbo',cls:2.2},plaid:{hp:1020,kg:2160,ind:'ev',cls:2.8},super:{hp:710,kg:1430,ind:'turbo',cls:3.4},hyper:{hp:1500,kg:1600,ind:'turbo',cls:4.5}};
+const SPEC={starter:{hp:200,kg:1450,ind:'turbo',cls:1},muscle:{hp:717,kg:2000,ind:'sc',cls:1.9},m5:{hp:617,kg:1940,ind:'turbo',cls:2.2},plaid:{hp:1020,kg:2160,ind:'ev',cls:2.8},super:{hp:986,kg:1570,ind:'turbo',cls:3.4},hyper:{hp:1500,kg:1600,ind:'turbo',cls:4.5}};
 /* hp: power gain fraction, tr: launch traction, lat: lane change grip, brk: braking, kg: weight change, drag: aero drag change, arm: damage taken, vm: top speed cap change
    grp+tier: only the highest part in a group counts. req: parts needed first. for: which drivetrains it fits */
 const PARTS=[

@@ -4,3 +4,4 @@ Textures from Poly Haven (https://polyhaven.com), CC0 public domain:
 
 3D models:
 - Dodge Challenger SRT Hellcat by goldenobjects (CGTrader free model, https://www.cgtrader.com/designers/goldenobjects). Reduced and converted for the game.
+- Pagani Zonda R 2009 by dennisp (CGTrader free model, https://www.cgtrader.com/designers/dennisp). Converted for the game.

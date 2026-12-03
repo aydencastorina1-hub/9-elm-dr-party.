@@ -1012,7 +1012,7 @@ const CARS={
  m5:{cap:8.8,P:228,drag:.0003,vmax:89.4,ev:false,w:DEFS.m5.W,l:4.8,brk:16.5,lat:14.5,wr:.348},
  plaid:{cap:13.8,P:450,drag:.00054,vmax:89.4,ev:true,w:1.95,l:4.78,brk:16,lat:14.5,wr:.355},
  super:{cap:10.5,P:290,drag:.0003,vmax:94.8,ev:false,w:1.96,l:4.45,brk:18,lat:16,wr:.34},
- hyper:{cap:12.5,P:560,drag:.00032,vmax:116.7,ev:false,w:2.0,l:4.6,brk:19,lat:16.5,wr:.34}};
+ hyper:{cap:12.5,P:560,drag:.00032,vmax:116.7,ev:false,w:2.0,l:4.89,brk:19,lat:16.5,wr:.34}};
 const m5Proc=playerCar.root.children[0],m5ProcSav={paint:playerCar.paint,tailMat:playerCar.tailMat,glows:playerCar.glows,amberL:playerCar.amberL,amberR:playerCar.amberR};
 const PCOL=[0x8f959e,0xc8102e,0xf2c318,0x1d3a6e,0xe8e8ec,0x16171b,0x1f6b4a,0xff6a1a,0x76c442,0x4b1f6e];
 const procCars={};
@@ -1133,32 +1133,36 @@ function loadPlaid(){
   if(window.TESLAB64)go();
   else{const sc=document.createElement('script');sc.src=COARSE?'tesladata_lite.js':'tesladata.js';sc.onload=go;sc.onerror=()=>{plLoading=false};document.head.appendChild(sc)}
 }
-let hcG=null,hcLoading=false,hcWheels=[];
-function loadHellcat(){
-  if(hcG||hcLoading||!T.GLTFLoader)return;hcLoading=true;
-  const go=()=>{if(!window.HCB64){hcLoading=false;return}
-  const bin=atob(window.HCB64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+/* real 3D models that replace a procedural car: key -> data file, which material is paint, which is the taillight */
+const MODELS={
+  muscle:{src:'hellcatdata.js',v:'HCB64',isPaint:m=>m.name==='greenbody',isTail:m=>m.name==='taillights',isGlass:m=>m.name==='windows'||m.name==='glass',glow:[-2.48,.8,.62]},
+  hyper:{src:'zondadata.js',v:'ZRB64',isPaint:m=>m.name.startsWith('dbl_bumper_f_004'),isCarbon:m=>m.name.startsWith('dbl_interior_002'),isTail:m=>m.name.startsWith('dbl_bumper_r_006'),isGlass:m=>m.name==='zglass',glow:[-2.38,.68,.72]}};
+const modelG={},modelWheels={},modelLoading={};
+let hcG=null,hcWheels=[];
+function loadModelCar(key){
+  const M=MODELS[key];if(!M||modelG[key]||modelLoading[key]||!T.GLTFLoader)return;modelLoading[key]=true;
+  const go=()=>{if(!window[M.v]){modelLoading[key]=false;return}
+  const bin=atob(window[M.v]),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
   new T.GLTFLoader().parse(u8.buffer,'',gl=>{
     const g=new T.Group();g.rotation.y=Math.PI/2;g.add(gl.scene);
-    const pc=procCars.muscle,paint=new T.MeshPhysicalMaterial({color:PCOL[pc.ci],metalness:.5,roughness:.32,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:.9});
+    const pc=procCars[key],paint=new T.MeshPhysicalMaterial({color:PCOL[pc.ci],metalness:.5,roughness:.32,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:.9});
     const tail=new T.MeshStandardMaterial({color:0x4a0509,emissive:0xff1812,emissiveIntensity:.45});
+    const carbon=new T.MeshPhysicalMaterial({color:0x17171a,metalness:.3,roughness:.38,clearcoat:.9,clearcoatRoughness:.12,envMapIntensity:.8});
+    const glass=new T.MeshStandardMaterial({color:0x030305,metalness:.6,roughness:.06,transparent:true,opacity:.96,envMapIntensity:.7});
     gl.scene.traverse(o=>{
-      if(!o.isMesh)return;o.castShadow=true;const nm=o.material&&o.material.name;
-      if(nm==='greenbody')o.material=paint;
-      else if(nm==='taillights')o.material=tail;
-      else if(nm==='windows'||nm==='glass'){o.material=new T.MeshStandardMaterial({color:0x030305,metalness:.6,roughness:.06,transparent:true,opacity:.96,envMapIntensity:.7})}
-      else if(nm==='chrome'){o.material.metalness=1;o.material.roughness=.15;o.material.envMapIntensity=1}
-      else if(o.material)o.material.envMapIntensity=.8;
+      if(!o.isMesh)return;o.castShadow=true;const m=o.material;if(!m)return;
+      if(M.isPaint(m))o.material=paint;else if(M.isCarbon&&M.isCarbon(m))o.material=carbon;else if(M.isTail(m))o.material=tail;else if(M.isGlass(m))o.material=glass;
+      else if(m.name==='chrome'){m.metalness=1;m.roughness=.15;m.envMapIntensity=1}else m.envMapIntensity=.8;
     });
-    gl.scene.traverse(o=>{if(o.name.startsWith('wheel_'))hcWheels.push(o)});
-    const glows=[];for(const s2 of[-1,1])glows.push(makeGlow(g,-2.48,.8,s2*.62));
+    const ws=[];gl.scene.traverse(o=>{if(o.name.startsWith('wheel_'))ws.push(o)});modelWheels[key]=ws;
+    const glows=[];for(const s2 of[-1,1])glows.push(makeGlow(g,M.glow[0],M.glow[1],s2*M.glow[2]));
     const amb=[new T.MeshStandardMaterial({color:0x6a3e00,emissive:0xff9a00,emissiveIntensity:0}),new T.MeshStandardMaterial({color:0x6a3e00,emissive:0xff9a00,emissiveIntensity:0})];
     for(const o of pc.sav.glows||[]){if(o.s&&o.s.parent)o.s.parent.remove(o.s)}
     pc.inner.visible=false;if(pc.inner.parent)pc.inner.parent.remove(pc.inner);
     g.visible=false;playerCar.root.add(g);pc.inner=g;pc.paint=paint;pc.sav={paint:paint,tailMat:tail,glows:glows,amberL:amb[0],amberR:amb[1]};
-    hcG=g;hcLoading=false;applyCar(true);
-  },()=>{hcLoading=false})};
-  if(window.HCB64)go();else{const sc=document.createElement('script');sc.src='hellcatdata.js';sc.onload=go;sc.onerror=()=>{hcLoading=false};document.head.appendChild(sc)}
+    modelG[key]=g;if(key==='muscle'){hcG=g;hcWheels=ws}modelLoading[key]=false;applyCar(true);
+  },()=>{modelLoading[key]=false})};
+  if(window[M.v])go();else{const sc=document.createElement('script');sc.src=M.src;sc.onload=go;sc.onerror=()=>{modelLoading[key]=false};document.head.appendChild(sc)}
 }
 function applyCar(quiet){
   CP=effCar(carSel);VMAX=CP.vmax;player.w=CP.w;player.l=CP.l;playerCar.hb.scale.set(CP.w/DEFS.m5.W,1,CP.l/DEFS.m5.L);
@@ -1170,7 +1174,7 @@ function applyCar(quiet){
   playerCar.paint=sv.paint;playerCar.tailMat=sv.tailMat;playerCar.glows=sv.glows;playerCar.amberL=sv.amberL;playerCar.amberR=sv.amberR;
   playerCar.brk=null;
   if(carSel==='plaid'&&!plG)loadPlaid();
-  if(carSel==='muscle'&&!hcG)loadHellcat();
+  if(MODELS[carSel]&&!modelG[carSel])loadModelCar(carSel);
   if(typeof renderMenu==='function')renderMenu();
   const el=document.getElementById('carName');if(el)el.textContent=carSel==='plaid'?PLCOL[pli][1]:carSel==='m5'?M5COL[m5i][1]:'change color';
 }
@@ -1201,7 +1205,7 @@ const GAR=[
  {id:'m5',n:'BMW M5 Competition',d:'617 hp, 0-60 in 3.1 s, 200 mph',price:60000},
  {id:'plaid',n:'Tesla Model S Plaid',d:'1,020 hp, 0-60 in 2.0 s, 200 mph',price:110000},
  {id:'super',n:'Supercar',d:'710 hp, 0-60 in 2.8 s, 212 mph',price:180000},
- {id:'hyper',n:'Hypercar',d:'1,500 hp, 0-60 in 2.4 s, 261 mph',price:450000}];
+ {id:'hyper',n:'Pagani Zonda R',d:'1,500 hp, 0-60 in 2.4 s, 261 mph',price:450000}];
 const UPS=[{k:'eng',n:'Engine',d:'More power and top speed'},{k:'brk',n:'Brakes',d:'Stops shorter'},{k:'han',n:'Handling',d:'Quicker lane changes'},{k:'arm',n:'Armor',d:'Scrapes cost less health'}];
 /* ---------- tuning shop: real-world parts ---------- */
 /* base specs used for display and for the weight math. ind: turbo, na (naturally aspirated), ev */
@@ -2013,7 +2017,7 @@ function updateVisuals(dt){
   updWaves(dt);updLife();updArms();updateLoc(dt);updScen();updHOV();
   updateFlames(dt);
   const pr=playerCar.root;
-  {const ws=carSel==='plaid'&&plG?plWheels:carSel==='m5'?m5wheels:carSel==='muscle'&&hcG?hcWheels:[];if(ws.length){const sp=state==='crash'?0:Math.min(v*dt/CP.wr,7*dt);for(const w of ws)w.rotation.z-=sp}}
+  {const ws=carSel==='plaid'&&plG?plWheels:carSel==='m5'?m5wheels:modelWheels[carSel]&&modelG[carSel]?modelWheels[carSel]:[];if(ws.length){const sp=state==='crash'?0:Math.min(v*dt/CP.wr,7*dt);for(const w of ws)w.rotation.z-=sp}}
   if((state==='exitAnim'||state==='enterAnim')&&xa){yawS+=(-Math.atan(xa.slope)-yawS)*Math.min(1,dt*8);yawC=yawS}
   else if(state==='run'||state==='ready'){yawS+=(clamp(-(steerA*.6*clamp(v/6,0,1)+clamp(vx/CP.lat,-1,1)*.4)*.32*(1-.2*clamp((v-20)/65,0,1)),-.34,.34)-yawS)*Math.min(1,dt*12);yawC=yawS+yawKick}else if(state!=='crash')yawS=yawC;
   if((state==='exitAnim'||state==='enterAnim')&&xa){const cur=(state==='exitAnim'?1:-1)*2*ARM_K*v*v;rollC+=(clamp(-cur*.004,-.05,.05)-rollC)*Math.min(1,dt*3);pitchC+=(Math.atan(xa.grade)*.9-brakeP*.02-pitchC)*Math.min(1,dt*5)}

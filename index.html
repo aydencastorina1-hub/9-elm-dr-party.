@@ -1127,7 +1127,9 @@ function loadPlaid(){
 let hcG=null,hcLoading=false,hcWheels=[];
 function loadHellcat(){
   if(hcG||hcLoading||!T.GLTFLoader)return;hcLoading=true;
-  new T.GLTFLoader().load('hellcat.glb',gl=>{
+  const go=()=>{if(!window.HCB64){hcLoading=false;return}
+  const bin=atob(window.HCB64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  new T.GLTFLoader().parse(u8.buffer,'',gl=>{
     const g=new T.Group();g.rotation.y=Math.PI/2;g.add(gl.scene);
     const pc=procCars.muscle,paint=new T.MeshPhysicalMaterial({color:PCOL[pc.ci],metalness:.5,roughness:.32,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:.9});
     const tail=new T.MeshStandardMaterial({color:0x4a0509,emissive:0xff1812,emissiveIntensity:.45});
@@ -1146,7 +1148,8 @@ function loadHellcat(){
     pc.inner.visible=false;if(pc.inner.parent)pc.inner.parent.remove(pc.inner);
     g.visible=false;playerCar.root.add(g);pc.inner=g;pc.paint=paint;pc.sav={paint:paint,tailMat:tail,glows:glows,amberL:amb[0],amberR:amb[1]};
     hcG=g;hcLoading=false;applyCar(true);
-  },undefined,()=>{hcLoading=false});
+  },()=>{hcLoading=false})};
+  if(window.HCB64)go();else{const sc=document.createElement('script');sc.src='hellcatdata.js';sc.onload=go;sc.onerror=()=>{hcLoading=false};document.head.appendChild(sc)}
 }
 function applyCar(quiet){
   CP=effCar(carSel);VMAX=CP.vmax;player.w=CP.w;player.l=CP.l;playerCar.hb.scale.set(CP.w/DEFS.m5.W,1,CP.l/DEFS.m5.L);

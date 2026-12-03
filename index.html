@@ -1847,6 +1847,13 @@ function step(dt){
       const dz=c.d-dist,dx=c.x-px,ox=(c.w+player.w+.14)/2-Math.abs(dx),oz=(c.l-TIN+player.l)/2-Math.abs(dz);
       if(ox>0&&oz>0){
         c.scrT=(c.scrT||0)-dt;const rv=Math.hypot(v-c.v,vx-c.vxc);
+        /* corner clip: only a sliver of both cars overlaps (cutting between two cars and barely tapping one). Just a scratch, not a crash */
+        if(ox<.45&&oz<1.1&&rv<14){const sg=dx>=0?1:-1,hw2=player.w/2;
+          if(!wasT){if(scrCool>0)scrStreak++;scrCool=5;c.scrT=0;pop(scrStreak?'SCRATCH x'+scrMul().toFixed(1)+' DAMAGE':'Scratch',scrStreak>=2)}c.tch=2;const sm=scrMul();
+          px-=sg*(ox+.01);px=clamp(px,edgeL(dist)+hw2,edgeR(dist)-hw2);if(vx*sg>0)vx=-sg*Math.min(1.5,Math.abs(vx)*.3+.5);psi*=.5;c.scraped=true;
+          if(addDamage((8*dt)*sm)){crash(c,dx,dz,.8);break}
+          if(!c.scrT||c.scrT<=0){c.scrT=.4;if(addDamage(4*sm)){crash(c,dx,dz,.8);break}emitSparks(px+sg*hw2,.45,-dist-dz*.5,10,-sg*2);crashSound(.2,.28)}shake=Math.max(shake,.25);
+          continue}
         if(ox<oz){
           const lat=Math.abs(vx-c.vxc),sg=dx>=0?1:-1;
           if(ox<.5&&lat<4.8){
